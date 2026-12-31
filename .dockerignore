@@ -1,8 +1,12 @@
-# Only pyproject.toml, uv.lock, README.md, LICENSE and src/ are needed in the image
+# Only what the images copy: the app (pyproject.toml, uv.lock, README.md, LICENSE, src/) and
+# the demo's files (demo/Dockerfile copies these; tests/test_demo.py checks the two agree).
 *
 !pyproject.toml
 !uv.lock
 !README.md
 !LICENSE
 !src/
+!demo/start.sh
+!demo/examples.json
+!demo/debriefs/
 **/__pycache__

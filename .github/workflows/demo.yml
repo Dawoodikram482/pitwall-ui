@@ -12,7 +12,7 @@ name: demo
 on:
   push:
     branches: [main]
-    paths: [src/**, demo/**, pyproject.toml, uv.lock, .github/workflows/demo.yml]
+    paths: [src/**, demo/**, pyproject.toml, uv.lock, .dockerignore, .github/workflows/demo.yml]
   workflow_dispatch:
 
 permissions:
