@@ -188,3 +188,24 @@ async def test_the_shipped_debriefs_are_the_published_ones() -> None:
     ]
     assert all(d["approved_by"] for d in season), "only approved debriefs are published"
     assert [d["edited"] for d in season] == [False, True, True, False, False]
+
+
+def test_everything_the_dockerfile_copies_is_in_the_build_context() -> None:
+    """The demo's build failed once on a file .dockerignore left out; this catches it here."""
+    root = Path(__file__).parents[1]
+    allowed = [
+        line[1:].rstrip("/")
+        for line in (root / ".dockerignore").read_text(encoding="utf-8").splitlines()
+        if line.startswith("!")
+    ]
+    copied = [
+        source
+        for line in (DEMO / "Dockerfile").read_text(encoding="utf-8").splitlines()
+        if line.startswith("COPY ") and "--from=" not in line
+        for source in line.split()[1:-1]
+        if not source.startswith("--")
+    ]
+    assert copied, "the Dockerfile copies files"
+    for source in copied:
+        assert any(source == a or source.startswith(f"{a}/") for a in allowed), f"{source} is ignored"
+        assert (root / source).exists(), f"{source} does not exist"

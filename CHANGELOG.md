@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The demo's image builds: `.dockerignore` now lets `demo/start.sh`, `demo/examples.json`
+  and `demo/debriefs/` into the build context (the first deploy failed without them).
+
 ### Added
 
 - The demo's debriefs (PW-30): the five published 2026 debriefs (United States to Qatar) in
