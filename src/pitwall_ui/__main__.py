@@ -13,7 +13,8 @@ def main() -> None:
     """Load the settings, set up logging, and serve."""
     os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")  # no usage reports to Gradio
     settings, _ = bootstrap(Settings)
-    uvicorn.run(create_app(views_for(settings)), host=settings.host, port=settings.port, log_config=None)
+    app = create_app(views_for(settings), this_year=settings.default_season)
+    uvicorn.run(app, host=settings.host, port=settings.port, log_config=None)
 
 
 if __name__ == "__main__":

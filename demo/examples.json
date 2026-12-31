@@ -1,0 +1,69 @@
+[
+  {
+    "question": "Would Charles Leclerc have beaten Max Verstappen in the 2026 Singapore Grand Prix on a one-stop, softs for 28 laps then mediums for 34?",
+    "answer": "The one‑stop soft‑then‑medium strategy would not have let Charles Leclerc beat Max Verstappen at the 2026 Singapore Grand Prix. The simulation shows the plan is 1.734 seconds slower than his real three‑stop race and would still leave him in second place, about 9.058 seconds behind the winner. This is the model’s estimate and the notes note that traffic and other cars’ reactions are not modelled.",
+    "grounded": true,
+    "tools": [
+      "list_sessions",
+      "get_stints",
+      "simulate_strategy"
+    ],
+    "seconds": 15.43,
+    "source": "from the evaluation run of 31 Dec 2026"
+  },
+  {
+    "question": "What tyre strategy did Max Verstappen use to win the 2026 Singapore Grand Prix, and on which lap did he stop?",
+    "answer": "Max Verstappen (VER) won the 2026 Singapore Grand Prix on a two‑stop strategy. He started on SOFT tyres for the first 32 laps, then pitted on lap 32 and switched to MEDIUM tyres for the remaining laps (33‑62). This single stop on lap 32 was the only tyre change during the race.",
+    "grounded": true,
+    "tools": [
+      "list_sessions",
+      "get_stints"
+    ],
+    "seconds": 21.45,
+    "source": "from the evaluation run of 31 Dec 2026"
+  },
+  {
+    "question": "How much time did a pit stop under green flag cost at the 2026 Singapore Grand Prix?",
+    "answer": "The median green‑flag pit stop cost at the 2026 Singapore Grand Prix was 24.182 seconds. This value comes from the pit‑loss tool’s measured and used green‑flag loss for the race.",
+    "grounded": true,
+    "tools": [
+      "list_sessions",
+      "pit_loss"
+    ],
+    "seconds": 11.99,
+    "source": "from the evaluation run of 31 Dec 2026"
+  },
+  {
+    "question": "Compare the median clean-lap pace of Max Verstappen and Charles Leclerc in the 2026 Singapore Grand Prix.",
+    "answer": "Max VER's median clean‑lap pace was 97.29 seconds, while Charles LEC's was 97.22 seconds. This means VER was 0.07 seconds slower than LEC on median clean laps.",
+    "grounded": true,
+    "tools": [
+      "list_sessions",
+      "compare_drivers"
+    ],
+    "seconds": 12.15,
+    "source": "from the evaluation run of 31 Dec 2026"
+  },
+  {
+    "question": "How many virtual safety car periods were there in the 2026 Singapore Grand Prix, and when did the first one start?",
+    "answer": "The 2026 Singapore Grand Prix featured two virtual safety car (VSC) periods. The first VSC began on lap 8, and a second one started later on lap 39. No other safety car types were recorded.",
+    "grounded": true,
+    "tools": [
+      "list_sessions",
+      "get_results"
+    ],
+    "seconds": 14.94,
+    "source": "from the evaluation run of 31 Dec 2026"
+  },
+  {
+    "question": "Who won the 2026 Singapore Grand Prix, and from which grid position did they start?",
+    "answer": "The winner of the 2026 Singapore Grand Prix was Max VERSTAPPEN (VER), who started from pole position. The results show VER finished 1st and had a grid_position of 1.",
+    "grounded": true,
+    "tools": [
+      "list_sessions",
+      "get_results"
+    ],
+    "seconds": 4.6,
+    "source": "from the evaluation run of 31 Dec 2026"
+  }
+]

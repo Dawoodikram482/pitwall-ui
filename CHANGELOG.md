@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- The public demo (PW-29): `DEMO_MODE=true` serves the example questions from saved answers
+  (real answers from the evaluation run), rate-limits live questions per visitor per hour
+  and for everyone per UTC day (`DEMO_QUESTIONS_PER_HOUR`, `DEMO_QUESTIONS_PER_DAY`, also on
+  `POST /api/ask` as HTTP 429), shows the published debriefs read-only
+  (`DEMO_DEBRIEFS`), hides "Ask the data", and heads the page with the unofficial-project
+  notice. A visitor over the limit is told so in the chat, and the conversation is kept.
+- `demo/`: the demo's container (Dockerfile, `start.sh` running the MCP server, the agent
+  API and the UI in one container, `examples.json`, `debriefs/`), `gcp-setup.sh` for the
+  one-time Google Cloud setup, and the `demo` workflow that builds it and deploys it to
+  Cloud Run on merge (Workload Identity, no stored key; at most one instance, scales to
+  zero). docs/demo.md.
+- `DEFAULT_SEASON`: the season the charts and debriefs open on (for the off-season).
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

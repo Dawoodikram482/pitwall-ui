@@ -16,6 +16,7 @@ import plotly.graph_objects as go
 
 from pitwall_ui.charts import gaps_figure, stints_figure
 from pitwall_ui.clients import Answer, ServiceError
+from pitwall_ui.demo import RateLimitedError, RateLimiter, SavedAnswers, visitor_id
 
 MAX_DRIVERS = 6
 """Most drivers on the gap chart: one gap_history call each, and the chart stays readable."""
@@ -53,23 +54,59 @@ class Views:
     """The handlers behind the four tabs."""
 
     def __init__(
-        self, strategist: AsksStrategist, data: ReadsRaceData, debriefs: ReviewsDebriefs, *, reviewer: str
+        self,
+        strategist: AsksStrategist,
+        data: ReadsRaceData,
+        debriefs: ReviewsDebriefs,
+        *,
+        reviewer: str,
+        limiter: RateLimiter | None = None,
+        saved: SavedAnswers | None = None,
     ) -> None:
         self.strategist = strategist
         self.data = data
         self.debriefs = debriefs
         self.reviewer = reviewer
+        self.limiter = limiter
+        """Set in the demo: live questions are counted per visitor and per day."""
+        self.saved = saved
+        """Set in the demo: real answers to the example questions, served without a model call."""
+
+    @property
+    def demo(self) -> bool:
+        """True for the public demo (rate limits on)."""
+        return self.limiter is not None
+
+    async def answer(self, question: str, visitor: str) -> Answer:
+        """A saved answer when there is one, else a live one (counted against the limits)."""
+        if self.saved is not None and (saved := self.saved.get(question)) is not None:
+            return saved
+        if self.limiter is not None:
+            self.limiter.take(visitor)
+        return await self.strategist.ask(question)
 
     # --- Strategist ---------------------------------------------------------------------------
 
     async def ask(
-        self, question: str, history: list[Message]
+        self, question: str, history: list[Message], request: gr.Request | None = None
     ) -> tuple[list[Message], list[dict[str, Any]], str]:
         """Ask the strategist; returns the chat, the tool calls behind the answer and a cleared box."""
         question = question.strip()
         if not question:
             return history, [], ""
-        answer = await _shown(self.strategist.ask(question))
+        headers = dict(request.headers) if request is not None else {}
+        host = request.client.host if request is not None and request.client is not None else None
+        try:
+            answer = await self.answer(question, visitor_id(headers, host))
+        except RateLimitedError as limited:  # not a failure: say so in the chat, keep the conversation
+            chat = [
+                *history,
+                {"role": "user", "content": question},
+                {"role": "assistant", "content": str(limited)},
+            ]
+            return chat, [], question
+        except ServiceError as error:
+            raise gr.Error(str(error)) from error
         reply = f"{answer.text}\n\n{answer_footer(answer)}"
         chat = [*history, {"role": "user", "content": question}, {"role": "assistant", "content": reply}]
         calls = [
@@ -189,7 +226,10 @@ def answer_footer(answer: Answer) -> str:
     else:
         check = "**Not checked**"
     tools = ", ".join(dict.fromkeys(c.name for c in answer.tool_calls)) or "none"
-    return f"<sub>{check} · tools: {tools} · {answer.duration_ms / 1000:.1f} s</sub>"
+    took = f"{answer.duration_ms / 1000:.1f} s"
+    if answer.saved:
+        took = f"saved answer ({answer.saved}, took {took}), no model call now"
+    return f"<sub>{check} · tools: {tools} · {took}</sub>"
 
 
 def review_panel(debrief: dict[str, Any]) -> tuple[str, str, str, str]:
