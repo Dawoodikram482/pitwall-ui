@@ -6,6 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The demo's debriefs (PW-30): the five published 2026 debriefs (United States to Qatar) in
+  `demo/debriefs/`, the same files as pitwall-ingest's `docs/debriefs/2026/`.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

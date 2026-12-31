@@ -174,3 +174,17 @@ def test_the_deploy_keeps_its_guardrails() -> None:
     ):
         assert guardrail in workflow
     assert "credentials_json" not in workflow, "no stored key: Workload Identity only"
+
+
+async def test_the_shipped_debriefs_are_the_published_ones() -> None:
+    published = PublishedDebriefs(DEMO / "debriefs")
+    season = await published.season(2026)
+    assert [d["meeting_name"] for d in season] == [
+        "2026 United States Grand Prix",
+        "2026 Mexico City Grand Prix",
+        "2026 São Paulo Grand Prix",
+        "2026 Las Vegas Grand Prix",
+        "2026 Qatar Grand Prix",
+    ]
+    assert all(d["approved_by"] for d in season), "only approved debriefs are published"
+    assert [d["edited"] for d in season] == [False, True, True, False, False]
