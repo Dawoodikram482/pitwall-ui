@@ -5,22 +5,38 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 import gradio as gr
-from fastapi import Body, FastAPI, HTTPException, Query
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 
 from pitwall_ui import __version__
 from pitwall_ui.clients import Debriefs, RaceData, ServiceError, Strategist
 from pitwall_ui.config import Settings
+from pitwall_ui.demo import PublishedDebriefs, RateLimitedError, RateLimiter, SavedAnswers, visitor_id
 from pitwall_ui.ui import build
 from pitwall_ui.views import Views
 
 
 def views_for(settings: Settings) -> Views:
-    """The handlers, wired to the services the settings name."""
+    """The handlers, wired to the services the settings name (the demo's when ``DEMO_MODE``)."""
+    strategist = Strategist(settings.agent_url, timeout_s=settings.agent_timeout_s)
+    data = RaceData(settings.mcp_url)
+    if not settings.demo_mode:
+        return Views(
+            strategist,
+            data,
+            Debriefs(settings.ingest_url, token=settings.ingest_api_token.get_secret_value()),
+            reviewer=settings.reviewer,
+        )
+    if settings.demo_debriefs is None or settings.demo_examples is None:
+        raise ValueError("DEMO_MODE needs DEMO_DEBRIEFS (a folder) and DEMO_EXAMPLES (examples.json)")
     return Views(
-        Strategist(settings.agent_url, timeout_s=settings.agent_timeout_s),
-        RaceData(settings.mcp_url),
-        Debriefs(settings.ingest_url, token=settings.ingest_api_token.get_secret_value()),
+        strategist,
+        data,
+        PublishedDebriefs(settings.demo_debriefs),
         reviewer=settings.reviewer,
+        limiter=RateLimiter(
+            per_visitor_per_hour=settings.demo_questions_per_hour, per_day=settings.demo_questions_per_day
+        ),
+        saved=SavedAnswers.load(settings.demo_examples),
     )
 
 
@@ -31,6 +47,8 @@ def create_app(views: Views, *, this_year: int | None = None) -> FastAPI:
     async def guarded(work: Any) -> Any:  # noqa: ANN401 - any service result
         try:
             return await work
+        except RateLimitedError as error:
+            raise HTTPException(429, str(error)) from error
         except ServiceError as error:
             raise HTTPException(502, str(error)) from error
 
@@ -42,9 +60,11 @@ def create_app(views: Views, *, this_year: int | None = None) -> FastAPI:
     @app.post("/api/ask", tags=["api"])
     async def ask(
         question: Annotated[str, Body(embed=True, min_length=3, max_length=2000)],
+        request: Request,
     ) -> dict[str, Any]:
-        """The strategist's answer, its grounding check and the tools it used."""
-        answer = await guarded(views.strategist.ask(question))
+        """The strategist's answer, its grounding check and the tools it used (rate-limited in the demo)."""
+        host = request.client.host if request.client is not None else None
+        answer = await guarded(views.answer(question, visitor_id(dict(request.headers), host)))
         return {
             "answer": answer.text,
             "grounded": answer.grounded,

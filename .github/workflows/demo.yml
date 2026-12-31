@@ -1,0 +1,68 @@
+# Build the public demo's image and deploy it to Google Cloud Run (PW-29).
+#
+# Runs on every merge to main that changes the app or demo/, and by hand ("Run workflow").
+# Logs in to Google Cloud with Workload Identity Federation: GitHub's own short-lived token
+# is exchanged for the deployer service account, so no key is stored anywhere. Set up once
+# with demo/gcp-setup.sh (docs/demo.md), which prints the variables below.
+#
+# Repository variables: GCP_PROJECT, GCP_REGION, GCP_WIF_PROVIDER, GCP_DEPLOYER, and
+# optionally DEMO_LANGFUSE=true to trace the demo's questions. Skips until GCP_PROJECT is set.
+name: demo
+
+on:
+  push:
+    branches: [main]
+    paths: [src/**, demo/**, pyproject.toml, uv.lock, .github/workflows/demo.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write  # the GitHub token exchanged for Google credentials
+
+concurrency:
+  group: demo
+  cancel-in-progress: false  # never stop a deploy halfway
+
+env:
+  SERVICE: pitwall-demo
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/pitwall/demo
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: vars.GCP_PROJECT != ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push the image
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          docker build -f demo/Dockerfile -t "$IMAGE:${GITHUB_SHA::12}" .
+          docker push "$IMAGE:${GITHUB_SHA::12}"
+
+      - name: Deploy to Cloud Run
+        run: |
+          secrets="GROQ_API_KEY=groq-api-key:latest,DATABASE_URL=pitwall-reader-url:latest"
+          if [ "${{ vars.DEMO_LANGFUSE }}" = "true" ]; then
+            secrets="$secrets,LANGFUSE_PUBLIC_KEY=langfuse-public-key:latest,LANGFUSE_SECRET_KEY=langfuse-secret-key:latest"
+          fi
+          # Guardrails: at most one instance (a spike queues instead of multiplying the bill),
+          # none when nobody visits, and CPU only while a request is being handled.
+          gcloud run deploy "$SERVICE" \
+            --image "$IMAGE:${GITHUB_SHA::12}" \
+            --region "${{ vars.GCP_REGION }}" \
+            --service-account "pitwall-demo-run@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com" \
+            --port 7860 --cpu 1 --memory 1Gi --cpu-boost \
+            --min-instances 0 --max-instances 1 --concurrency 40 --timeout 3600 \
+            --set-secrets "$secrets" \
+            --set-env-vars "LANGFUSE_BASE_URL=https://cloud.langfuse.com" \
+            --allow-unauthenticated --quiet
+          echo "### The demo is live: $(gcloud run services describe "$SERVICE" --region "${{ vars.GCP_REGION }}" --format 'value(status.url)')" >> "$GITHUB_STEP_SUMMARY"

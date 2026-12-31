@@ -53,6 +53,8 @@ class Answer:
     models: list[str] = field(default_factory=list)
     tokens: int = 0
     duration_ms: float = 0.0
+    saved: str | None = None
+    """Where a saved answer comes from (the demo's examples); None for a live answer."""
 
 
 class Strategist:

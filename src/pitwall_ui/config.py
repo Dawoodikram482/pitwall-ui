@@ -1,6 +1,7 @@
 """Settings, read from the environment and an optional ``.env`` file."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from agent_core import AgentSettings
 from pydantic import Field, SecretStr
@@ -28,6 +29,18 @@ class Settings(AgentSettings):
     """Longest a strategist answer may take (several model calls and tool calls)."""
     data_timeout_s: float = Field(default=100.0, gt=0)
     """Longest a chart or an ask_sql answer may take."""
+    demo_mode: bool = False
+    """The public demo (PW-29): rate limits, saved example answers, read-only debriefs."""
+    demo_questions_per_hour: int = Field(default=5, ge=1)
+    """Live strategist questions per visitor per hour, in the demo."""
+    demo_questions_per_day: int = Field(default=100, ge=1)
+    """Live strategist questions for everyone per UTC day, in the demo."""
+    demo_examples: Path | None = None
+    """``examples.json`` with saved answers to the example questions, in the demo."""
+    demo_debriefs: Path | None = None
+    """The folder of published debriefs (``pitwall-ingest debrief export``), in the demo."""
+    default_season: int | None = Field(default=None, ge=2023)
+    """The season the charts and debriefs open on; default this year (set it in the off-season)."""
     host: str = "127.0.0.1"
     """Address to bind (Docker sets 0.0.0.0)."""
     port: int = Field(default=7860, ge=1, le=65535)
