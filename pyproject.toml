@@ -1,6 +1,6 @@
 [project]
 name = "pitwall-ui"
-version = "0.2.0"
+version = "0.2.1"
 description = "Pit Wall's web UI: chat with the strategist, race charts, debrief review and free questions on the data"
 readme = "README.md"
 license = "MIT"
