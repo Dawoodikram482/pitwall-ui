@@ -6,15 +6,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+### Added
+
+- The release now also builds the Docker image for linux/amd64 and linux/arm64 and pushes
+  it to GitHub Container Registry as `ghcr.io/dawoodikram482/pitwall-ui:<version>`
+  (also `<major>.<minor>` and `latest`), for the always-on stack on the Oracle Ampere VM
+  (PW-28).
+- The demo's debriefs (PW-30): the five published 2026 debriefs (United States to Qatar) in
+  `demo/debriefs/`, the same files as pitwall-ingest's `docs/debriefs/2026/`.
+
 ### Fixed
 
 - The demo's image builds: `.dockerignore` now lets `demo/start.sh`, `demo/examples.json`
   and `demo/debriefs/` into the build context (the first deploy failed without them).
-
-### Added
-
-- The demo's debriefs (PW-30): the five published 2026 debriefs (United States to Qatar) in
-  `demo/debriefs/`, the same files as pitwall-ingest's `docs/debriefs/2026/`.
 
 ## [0.2.0] - 2026-12-31
 
